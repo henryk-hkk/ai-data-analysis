@@ -11,6 +11,7 @@
 #include <ios>
 #include <type_traits>
 #include <algorithm>
+#include <cassert>
 #include <execution>
 #include <ranges>
 #include <cmath>
@@ -35,7 +36,8 @@ private:
     static constexpr bool supports_gpu =
         std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, int>;
 
-    constexpr size_t index(size_t x, size_t y) const {
+    constexpr size_t index(size_t x, size_t y) const noexcept {
+        assert(x < width && y < height && "Matrix index out of bounds");
         if constexpr (L == MatrixLayout::RowMajor)
             return y * width + x;
         else return x * height + y;
@@ -67,7 +69,7 @@ private:
     }
 public:
     // constructors, deconstructors, = operator
-
+    // default constructor
     Matrix() = default;
     Matrix(size_t rows, size_t cols)
         : width(cols), height(rows), data(width* height, T{}) {
@@ -627,6 +629,42 @@ public:
 
     void print(size_t precision = DEFAULT_PRINT_PRECISION) const {
         std::cout << toString(precision);
+    }
+
+    std::span<T> getRow(size_t row) const {
+        size_t beg = index(0, row);
+        return std::span<T>(data.data() + index(0, row), width);
+    }
+    std::vector<T> getCol(size_t col) const {
+        std::vector<T> column(height);
+        for (size_t y = 0; y < height; y++)
+            column[y] = data[index(col, y)];
+        return column;
+    }
+    std::vector<std::vector<T>> getCols(size_t begin, int end = -1) const {
+        end = end <= 0 ? width : end;
+        std::vector<std::vector<T>>content(end - begin + 1);
+        for (size_t col = begin; col < end; col++)
+            content[col - begin] = getCol(col);
+        return content;
+    }
+    std::vector<std::vector<T>> getColsMatrix(size_t begin, int end = -1) const {
+        end = end <= 0 ? width : end;
+        std::vector<std::vector<T>>content(height);
+        for (size_t row{}; row < height; row++) {
+            for (size_t col = begin; col < end; col++) {
+                content[row].resize(end - begin);
+                content[row][col - begin] = data[index(col,row)];
+            }
+        }
+        return content;
+    }
+    void resize(size_t rows, size_t cols) {
+        syncToHost();
+        width = cols;
+        height = rows;
+        data.resize(rows * cols);
+        deviceDirty = true;
     }
 
     void fillRandom(int a, int b) {

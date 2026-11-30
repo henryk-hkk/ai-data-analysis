@@ -125,8 +125,8 @@ public:
 		if (shape_.empty() || indices.size() != shape_.size() - 1) {
 			throw std::invalid_argument("Vector index count must equal dimension - 1");
 		}
-		const size_t offset = offset({ indices.begin(), indices.size() });
-		return std::span<T>(data_.data() + offset, shape_.back());
+		const size_t off = offset({ indices.begin(), indices.size() });
+		return std::span<T>(data_.data() + off, shape_.back());
 	}
 
 	void reshape(std::vector<size_t> newShape) {

@@ -7,48 +7,147 @@
 #include <fstream>
 #include <sstream>
 #include <direct.h>
+#include <stdexcept>
+#include <charconv>
+#include <string_view>
+#include <cstddef>
+#include <cstring>
 #include <ctime>
 #include <iomanip>
 #include <io.h>
 
-class FileManager { //deprecated - update fnn saving to include layer-dependent activation function saving
+class FileManager {
 public:
-    template<arithmetic T>
-    static Dataset<T> getDatasetFromCSV(const std::string& filePath, char separator = ',') {
-        Dataset<T> dataset;
-        //std::vector<std::vector<double>> inputVec, outputVec;
-        std::ifstream file(filePath);
-        if (!file.good()) {
-            std::cout << "Provided CSV file is incorrect.\n";
-            return Dataset<T>{ {}, {} };
+    static std::string loadFile(const std::string& filePath) {
+        std::ifstream file(filePath, std::ios::binary | std::ios::ate);
+        if (!file)
+            throw std::invalid_argument("Provided file is incorrect: " + filePath);
+
+        const std::streampos size = file.tellg();
+        if (size <= 0)
+            throw std::invalid_argument("Provided file has invalid size: " + std::to_string(size));
+
+        std::string buffer(static_cast<std::size_t>(size), '\0');
+        file.seekg(0, std::ios::beg);
+        file.read(buffer.data(), size);
+        buffer.resize(static_cast<std::size_t>(file.gcount()));
+        return buffer;
+    }
+
+    template<gpu_compatible T>
+    static Matrix<T, MatrixLayout::RowMajor> parseCSV(std::string_view fileData, char separator = ',', bool hasHeader = true) {
+        const char* ptr = fileData.data();
+        const char* end = ptr + fileData.size();
+
+        if (ptr == end) {
+            return Matrix<T, MatrixLayout::RowMajor>(0, 0);
         }
 
-        std::string line;
-        std::getline(file, line);//skipping the header
+        const char* first_nl = static_cast<const char*>(std::memchr(ptr, '\n', end - ptr));
+        const char* first_end = first_nl ? first_nl : end;
+        size_t cols = 1 + static_cast<std::size_t>(std::count(ptr, first_end, separator));
 
-        while (std::getline(file, line)) {
-            std::vector<T> row;
-            std::stringstream ss(line);
-            std::string cell;
-            int i{};
-            while (std::getline(ss, cell, separator)) {
-                if (i == 0) {
-                    dataset.desiredOutputVector.push_back(mfuncs::convertDigitToOutputVector<T>(std::stoi(cell)));
-                    i++;
-                    continue;
-                }
-                if constexpr (std::is_same<T, float>::value) {
-                    const float inv255 = 1 / 255.f;
-                    row.push_back(std::stof(cell) * inv255);
-                }
-                else {
-                    const double inv255 = 1 / 255.f;
-                    row.push_back(std::stod(cell) * inv255);
-                }
+        if (hasHeader) {
+            ptr = first_nl ? first_nl + 1 : end;
+        }
+        size_t capacity_rows = static_cast<size_t>(std::count(ptr, end, '\n'))
+            + (ptr < end && *(end - 1) != '\n' ? 1 : 0);
+
+        //std::cout << "POCZATKOWE WYMIARY: " << capacity_rows << " x " << cols << "\n";
+
+        std::vector<T> content(capacity_rows * cols);
+        size_t row{}, col{};
+
+        while (ptr < end) {
+            // seek line ending
+            const char* line_end = static_cast<const char*>(std::memchr(ptr, '\n', end - ptr));
+            const char* next_line = line_end ? line_end + 1 : end;
+
+            // if file has a single line
+            if (!line_end) line_end = end;
+            // CRLF
+            if (line_end > ptr && *(line_end - 1) == '\r') --line_end;
+            
+            // skipping empty line
+            if (ptr == line_end) {
+                ptr = next_line;
+                //row++;
+                continue;
             }
-            dataset.inputVector.push_back(row);
+
+            if (row >= capacity_rows) {
+                capacity_rows = row + 1;
+                content.resize(capacity_rows * cols);
+            }
+
+            const char* cell_start = ptr;
+            col = 0;
+
+            while (col < cols) {
+                const char* sep = static_cast<const char*>(
+                    std::memchr(cell_start, separator, line_end - cell_start)
+                    );
+                const char* cell_end = (sep && col < cols - 1) ? sep : line_end;
+
+                while (cell_start < cell_end && (*cell_start == ' ' || *cell_start == '\t')) {
+                    ++cell_start;
+                }
+
+                if (cell_start < cell_end && *cell_start == '"') ++cell_start;
+                if (cell_end > cell_start && *(cell_end - 1) == '"') --cell_end;
+
+                T value{};
+                auto [p, ec] = std::from_chars(cell_start, cell_end, value);
+                if (ec != std::errc{})
+                    std::cerr << "Parse error at (" << row << "," << col << "): ["
+                        << std::string_view(cell_start, cell_end - cell_start) << "]\n";
+
+                content[col + row * cols] = value;
+                ++col;
+
+                if (!sep) break;
+                cell_start = sep + 1;
+            }
+
+            while (col < cols) {
+                content[col + row * cols] = T{ 0 };
+                ++col;
+            }
+            
+            ptr = next_line;
+            ++row;
         }
-        file.close();
+
+        if (row < capacity_rows) {
+            capacity_rows = row;
+            content.resize(capacity_rows * cols);
+        }
+
+        Matrix<T, MatrixLayout::RowMajor> mat(row, cols, content);
+
+        return mat;
+    }
+
+    template<std::floating_point T>
+    static Dataset<T> getMnistDatasetFromCSV(const std::string& filePath, char separator = ',', bool hasHeader = true) {
+        Dataset<T> dataset;
+        
+        std::string file = loadFile(filePath);
+
+        Matrix<T> mat = parseCSV<T>(file, separator, hasHeader);
+
+        std::vector<T> desiredDigits = mat.getCol(0);
+
+        dataset.desiredOutputVector.resize(desiredDigits.size());
+        for (size_t i = 0; i < desiredDigits.size(); i++) {
+            dataset.desiredOutputVector[i].resize(10);
+            dataset.desiredOutputVector[i] = mfuncs::convertDigitToOutputVector<T>(desiredDigits[i]);
+        }
+        
+        mat = mat * (1 / 255.f);
+        std::vector<std::vector<T>> in = mat.getColsMatrix(1);
+        
+        dataset.inputVector = in;
 
         return dataset;
     }

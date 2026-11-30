@@ -182,7 +182,7 @@ protected:
                 current = current.softmax_rows();
             }
             else if (layer.activationFunc != AFunc::LINEAR) {
-                if (auto gpuOp = toCudaActivation(layer.activationFunc)) {
+                if (auto gpuOp = toGpuActivation(layer.activationFunc)) {
                     current = current.apply_activation(*gpuOp);
                 }
                 else {
@@ -215,7 +215,7 @@ protected:
 
         if (outFunc != AFunc::SOFTMAX) {
             if (outFunc != AFunc::LINEAR) {
-                if (auto gpuOp = toCudaActivation(outFunc)) {
+                if (auto gpuOp = toGpuActivation(outFunc)) {
                     delta = delta.hadamard(activations.back().apply_activation_derivative(*gpuOp));
                 }
                 else {
@@ -237,7 +237,7 @@ protected:
                 nextDelta = delta * layer.weights;
                 const AFunc prevFunc = fnn.layers[l - 1].activationFunc;
                 if (prevFunc != AFunc::LINEAR) {
-                    if (auto gpuOp = toCudaActivation(prevFunc)) {
+                    if (auto gpuOp = toGpuActivation(prevFunc)) {
                         nextDelta = nextDelta.hadamard(prevAct.apply_activation_derivative(*gpuOp));
                     }
                     else {

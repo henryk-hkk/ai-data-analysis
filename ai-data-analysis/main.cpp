@@ -91,7 +91,7 @@ static void testMatrix() {
 }
 
 static void testMatrixFNN() {
-	auto dataset = FileManager::getDatasetFromCSV<float>("Datasets/mnist_train.csv");
+	auto dataset = FileManager::getMnistDatasetFromCSV<float>("Datasets/mnist_train.csv");
 
 	MatrixFNN<float> fnn;
 
@@ -102,10 +102,19 @@ static void testMatrixFNN() {
 	fnn.setActivationFunction(AFunc::RELU);
 	fnn.setOutputLayerActivationFunction(AFunc::SOFTMAX);
 
-	MatrixFNNBackpropA::trainFNN(fnn, dataset, 5, 0.05f, 128, true, true);
+	MatrixFNNBackpropA::trainFNN(fnn, dataset, 50, 0.05f, 128, true, true);
 
-	dataset = FileManager::getDatasetFromCSV<float>("Datasets/mnist_test.csv");
+	dataset = FileManager::getMnistDatasetFromCSV<float>("Datasets/mnist_test.csv");
 	std::cout << "\n" << MatrixFNNBackpropA::testFNN(fnn, dataset);
+}
+static void testFiles() {
+	Dataset<float> dataset = FileManager::getMnistDatasetFromCSV<float>("Datasets/mnist_test.csv");
+	//std::cout << file;
+	for (size_t i = 0; i < 3; i++) {
+		print(dataset.desiredOutputVector[i]);
+		std::cout << "\n\n";
+	}
+	//print(mat.getCols(1));
 }
 static void testTensor() {
 	auto m = Matrix<float, MatrixLayout::ColumnMajor>(5, 6);

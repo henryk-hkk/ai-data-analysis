@@ -12,16 +12,6 @@
 #include "FNN.hpp"
 #include "GpuBackend.hpp"
 
-inline std::optional<GpuBackend::ActivationOp> toCudaActivation(AFunc func) {
-    switch (func) {
-    case AFunc::LINEAR:  return GpuBackend::ActivationOp::Linear;
-    case AFunc::RELU:    return GpuBackend::ActivationOp::ReLU;
-    case AFunc::SIGMOID: return GpuBackend::ActivationOp::Sigmoid;
-    case AFunc::TANH:    return GpuBackend::ActivationOp::Tanh;
-    default:                          return std::nullopt;
-    }
-}
-
 template<typename T = double, MatrixLayout L = MatrixLayout::RowMajor>
     requires arithmetic<T>
 class MatrixFNN : public FNN<T> { // Linear-based Feedforward Neural Network
@@ -154,7 +144,7 @@ public:
                 current = current.softmax_rows();
             }
             else if (layer.activationFunc != AFunc::LINEAR) {
-                if (auto gpuOp = toCudaActivation(layer.activationFunc)) {
+                if (auto gpuOp = toGpuActivation(layer.activationFunc)) {
                     current = current.apply_activation(*gpuOp);
                 }
                 else {

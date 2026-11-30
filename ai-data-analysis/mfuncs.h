@@ -67,10 +67,10 @@ namespace mfuncs { //Mathematical functions
 	int getRandomInteger(int a, int b);
 
 	//vector-digit conversion
-    template<arithmetic T>
-    std::vector<T> convertDigitToOutputVector(unsigned digit) {
+    template<arithmetic T, arithmetic U>
+    std::vector<T> convertDigitToOutputVector(U digit) {
         std::vector<T> outputVector(10, 0);
-        outputVector[digit] = 1;
+        outputVector[static_cast<int>(digit)] = 1;
         return outputVector;
     }
     template<arithmetic T>
