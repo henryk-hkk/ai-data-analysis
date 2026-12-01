@@ -357,6 +357,23 @@ public:
             });
         return result;
     }
+    void operator*=(const T a) {
+        if constexpr (supports_gpu) {
+            if (gpuAvailable() && isDeviceValid()) {
+                syncToDevice();
+                GpuBackend::scale_inplace<T>(d_buf.get(), a, elementCount());
+                hostDirty = true;
+                deviceDirty = false;
+                return;
+            }
+        }
+        syncToHost();
+        std::for_each(std::execution::par_unseq, data.begin(), data.end(), [&](T& v) {
+            v *= a;
+            });
+        hostDirty = false;
+        deviceDirty = true;
+    }
 
     void sub_scaled_inplace(const Matrix<T, L>& grad, T lr) {
         if (width != grad.width || height != grad.height) {
@@ -367,7 +384,7 @@ public:
             if (gpuAvailable() && (isDeviceValid() || grad.isDeviceValid())) {
                 syncToDevice();
                 grad.syncToDevice();
-                GpuBackend::axpy_subtract<T>(d_buf.get(), grad.d_buf.get(), lr, elementCount());
+                GpuBackend::axpy_subtract_inplace<T>(d_buf.get(), grad.d_buf.get(), lr, elementCount());
                 hostDirty = true;
                 deviceDirty = false;
                 return;

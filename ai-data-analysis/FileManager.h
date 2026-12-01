@@ -35,13 +35,12 @@ public:
     }
 
     template<gpu_compatible T>
-    static Matrix<T, MatrixLayout::RowMajor> parseCSV(std::string_view fileData, char separator = ',', bool hasHeader = true) {
+    [[nodiscard]] static Matrix<T, MatrixLayout::RowMajor> parseCSV(std::string_view fileData, char separator = ',', bool hasHeader = true) noexcept {
         const char* ptr = fileData.data();
         const char* end = ptr + fileData.size();
 
-        if (ptr == end) {
+        if (ptr == end)
             return Matrix<T, MatrixLayout::RowMajor>(0, 0);
-        }
 
         const char* first_nl = static_cast<const char*>(std::memchr(ptr, '\n', end - ptr));
         const char* first_end = first_nl ? first_nl : end;
@@ -53,21 +52,22 @@ public:
         size_t capacity_rows = static_cast<size_t>(std::count(ptr, end, '\n'))
             + (ptr < end && *(end - 1) != '\n' ? 1 : 0);
 
-        //std::cout << "POCZATKOWE WYMIARY: " << capacity_rows << " x " << cols << "\n";
+        std::vector<const char*> new_lines(capacity_rows);
+        std::vector<const char*> line_ends(capacity_rows);
 
-        std::vector<T> content(capacity_rows * cols);
-        size_t row{}, col{};
+        size_t row{};
+        new_lines[0] = ptr;
 
         while (ptr < end) {
             // seek line ending
             const char* line_end = static_cast<const char*>(std::memchr(ptr, '\n', end - ptr));
             const char* next_line = line_end ? line_end + 1 : end;
 
-            // if file has a single line
+            // if the current line is last
             if (!line_end) line_end = end;
             // CRLF
             if (line_end > ptr && *(line_end - 1) == '\r') --line_end;
-            
+
             // skipping empty line
             if (ptr == line_end) {
                 ptr = next_line;
@@ -77,12 +77,28 @@ public:
 
             if (row >= capacity_rows) {
                 capacity_rows = row + 1;
-                content.resize(capacity_rows * cols);
+                new_lines.resize(capacity_rows);
+                line_ends.resize(capacity_rows);
             }
 
-            const char* cell_start = ptr;
-            col = 0;
+            line_ends[row] = line_end;
+            if (row < capacity_rows - 1) new_lines[row + 1] = next_line;
+            ptr = next_line;
+            ++row;
+        }
+        if (row + 1 < capacity_rows) {
+            capacity_rows = row + 1;
+            new_lines.resize(capacity_rows);
+            line_ends.resize(capacity_rows);
+        }
 
+        std::vector<T> content(capacity_rows * cols);
+
+        auto row_indices = std::views::iota(size_t(0), capacity_rows);
+        std::for_each(std::execution::par_unseq, row_indices.begin(), row_indices.end(), [&](size_t row) {
+            const char* cell_start = new_lines[row];
+            size_t col{};
+            const char* line_end = line_ends[row];
             while (col < cols) {
                 const char* sep = static_cast<const char*>(
                     std::memchr(cell_start, separator, line_end - cell_start)
@@ -100,7 +116,7 @@ public:
                 auto [p, ec] = std::from_chars(cell_start, cell_end, value);
                 if (ec != std::errc{})
                     std::cerr << "Parse error at (" << row << "," << col << "): ["
-                        << std::string_view(cell_start, cell_end - cell_start) << "]\n";
+                    << std::string_view(cell_start, cell_end - cell_start) << "]\n";
 
                 content[col + row * cols] = value;
                 ++col;
@@ -113,19 +129,9 @@ public:
                 content[col + row * cols] = T{ 0 };
                 ++col;
             }
-            
-            ptr = next_line;
-            ++row;
-        }
+            });
 
-        if (row < capacity_rows) {
-            capacity_rows = row;
-            content.resize(capacity_rows * cols);
-        }
-
-        Matrix<T, MatrixLayout::RowMajor> mat(row, cols, content);
-
-        return mat;
+        return Matrix<T, MatrixLayout::RowMajor>(capacity_rows, cols, content);
     }
 
     template<std::floating_point T>
@@ -144,10 +150,9 @@ public:
             dataset.desiredOutputVector[i] = mfuncs::convertDigitToOutputVector<T>(desiredDigits[i]);
         }
         
-        mat = mat * (1 / 255.f);
-        std::vector<std::vector<T>> in = mat.getColsMatrix(1);
-        
-        dataset.inputVector = in;
+        mat *= (1 / 255.f);
+
+        dataset.inputVector = mat.getColsMatrix(1);
 
         return dataset;
     }

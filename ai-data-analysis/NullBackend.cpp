@@ -67,13 +67,18 @@ void GpuBackend::scale(const T*, T, T*, size_t) {
 }
 
 template <gpu_compatible T>
+void GpuBackend::scale_inplace(T*, T, size_t) {
+    throw_no_gpu("scale_inplace");
+}
+
+template <gpu_compatible T>
 void GpuBackend::hadamard(const T*, const T*, T*, size_t) {
     throw_no_gpu("hadamard");
 }
 
 template <gpu_compatible T>
-void GpuBackend::axpy_subtract(T*, const T*, T, size_t) {
-    throw_no_gpu("axpy_subtract");
+void GpuBackend::axpy_subtract_inplace(T*, const T*, T, size_t) {
+    throw_no_gpu("axpy_subtract_inplace");
 }
 
 template <gpu_compatible T>
@@ -123,8 +128,9 @@ void GpuBackend::mean_columns(
     template void GpuBackend::matmul<T>(const T*, size_t, size_t, bool, const T*, size_t, bool, T*, bool);    \
     template void GpuBackend::subtract<T>(const T*, const T*, T*, size_t);                                    \
     template void GpuBackend::scale<T>(const T*, T, T*, size_t);                                              \
+    template void GpuBackend::scale_inplace<T>(T*, T, size_t);                                              \
     template void GpuBackend::hadamard<T>(const T*, const T*, T*, size_t);                                    \
-    template void GpuBackend::axpy_subtract<T>(T*, const T*, T, size_t);                                      \
+    template void GpuBackend::axpy_subtract_inplace<T>(T*, const T*, T, size_t);                                      \
     template void GpuBackend::add_horizontal<T>(const T*, const T*, T*, size_t, size_t, bool, T);             \
     template void GpuBackend::transpose<T>(const T*, T*, size_t, size_t, bool);                               \
     template void GpuBackend::activation<T>(const T*, T*, size_t, GpuBackend::ActivationOp);                  \

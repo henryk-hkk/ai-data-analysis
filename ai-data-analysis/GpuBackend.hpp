@@ -36,11 +36,14 @@ public:
     static void scale(const T* d_A, T scalar, T* d_C, size_t count);
 
     template <gpu_compatible T>
+    static void scale_inplace(T* d_A, T scalar, size_t count);
+
+    template <gpu_compatible T>
     static void hadamard(const T* d_A, const T* d_B, T* d_C, size_t count);
 
     template <gpu_compatible T>
-    static void axpy_subtract(T* d_W, const T* d_dW, T lr, size_t count);
-
+    static void axpy_subtract_inplace(T* d_W, const T* d_dW, T lr, size_t count);
+    
     template <gpu_compatible T>
     static void add_horizontal(
         const T* d_A, const T* d_vec, T* d_C,

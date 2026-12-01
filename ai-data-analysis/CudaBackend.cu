@@ -233,6 +233,12 @@ namespace {
     }
 
     template <typename T>
+    __global__ void scale_inplace_kernel(T* __restrict__ A, T scalar, size_t n) {
+        const size_t i = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+        if (i < n) A[i] = A[i] * scalar;
+    }
+
+    template <typename T>
     __global__ void hadamard_kernel(const T* __restrict__ A, const T* __restrict__ B, T* __restrict__ C, size_t n) {
         const size_t i = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
         if (i < n) C[i] = A[i] * B[i];
@@ -505,6 +511,13 @@ void GpuBackend::scale(const T* d_A, T scalar, T* d_C, size_t count) {
 }
 
 template <gpu_compatible T>
+void GpuBackend::scale_inplace(T* d_A, T scalar, size_t count) {
+    if (count == 0) return;
+    scale_inplace_kernel<T> << <grid1D(count), 256 >> > (d_A, scalar, count);
+    CUDA_CHECK(cudaGetLastError());
+}
+
+template <gpu_compatible T>
 void GpuBackend::hadamard(const T* d_A, const T* d_B, T* d_C, size_t count) {
     if (count == 0) return;
     hadamard_kernel<T> << <grid1D(count), 256 >> > (d_A, d_B, d_C, count);
@@ -512,7 +525,7 @@ void GpuBackend::hadamard(const T* d_A, const T* d_B, T* d_C, size_t count) {
 }
 
 template <gpu_compatible T>
-void GpuBackend::axpy_subtract(T* d_W, const T* d_dW, T lr, size_t count) {
+void GpuBackend::axpy_subtract_inplace(T* d_W, const T* d_dW, T lr, size_t count) {
     if (count == 0) return;
     axpy_sub_inplace_kernel<T> << <grid1D(count), 256 >> > (d_W, d_dW, lr, count);
     CUDA_CHECK(cudaGetLastError());
@@ -597,8 +610,9 @@ void GpuBackend::mean_columns(
     template void GpuBackend::matmul<T>(const T*, size_t, size_t, bool, const T*, size_t, bool, T*, bool);    \
     template void GpuBackend::subtract<T>(const T*, const T*, T*, size_t);                                    \
     template void GpuBackend::scale<T>(const T*, T, T*, size_t);                                              \
+    template void GpuBackend::scale_inplace<T>(T*, T, size_t);                                              \
     template void GpuBackend::hadamard<T>(const T*, const T*, T*, size_t);                                    \
-    template void GpuBackend::axpy_subtract<T>(T*, const T*, T, size_t);                                      \
+    template void GpuBackend::axpy_subtract_inplace<T>(T*, const T*, T, size_t);                                      \
     template void GpuBackend::add_horizontal<T>(const T*, const T*, T*, size_t, size_t, bool, T);             \
     template void GpuBackend::transpose<T>(const T*, T*, size_t, size_t, bool);                               \
     template void GpuBackend::activation<T>(const T*, T*, size_t, GpuBackend::ActivationOp);                  \
