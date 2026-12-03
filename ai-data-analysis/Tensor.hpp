@@ -63,8 +63,8 @@ public:
 			data_ = t.getContent();
 		}
 		else {
-			shape_ = { m.getHeight(), m.getWidth() };
-			data_ = m.getContent();
+			shape_ = { m.get_height(), m.get_width() };
+			data_ = m.get_content();
 		}
 		strides_ = computeStrides(shape_);
 	}

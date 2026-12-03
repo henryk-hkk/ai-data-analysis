@@ -49,7 +49,7 @@ public:
     }
 
     [[nodiscard]] static BidiagonalVectors<T> getBidiagonalVectors(const Matrix<T>& B) {
-        size_t n = std::min(B.getWidth(), B.getHeight());
+        size_t n = std::min(B.get_width(), B.get_height());
 
         BidiagonalVectors<T> bV;
         if (n == 0) return bV;
@@ -58,9 +58,9 @@ public:
         bV.superDiagonal.resize(n - 1);
 
         for (size_t i = 0; i < n; i++) {
-            bV.diagonal[i] = B.getValue(i, i);
+            bV.diagonal[i] = B.get_value(i, i);
             if (i < n - 1) {
-                bV.superDiagonal[i] = B.getValue(i + 1, i);
+                bV.superDiagonal[i] = B.get_value(i + 1, i);
             }
         }
         return bV;
@@ -68,7 +68,7 @@ public:
 
     [[nodiscard]] static BidiagonalEcon<T> bidiagonalizeEcon(const Matrix<T>& m) {
         Matrix<T> B = m;
-        size_t width = m.getWidth(), height = m.getHeight();
+        size_t width = m.get_width(), height = m.get_height();
 
         std::vector<std::vector<T>> U_reflectors;
         std::vector<std::vector<T>> V1_reflectors;
@@ -93,20 +93,20 @@ public:
         auto bEcon = bidiagonalizeEcon(m);
 
         return {
-            buildU(bEcon.U_reflectors, m.getHeight()),
+            buildU(bEcon.U_reflectors, m.get_height()),
             std::move(bEcon.B),
-            buildVT(bEcon.V1_reflectors, m.getWidth())
+            buildVT(bEcon.V1_reflectors, m.get_width())
         };
     }
 
 private:
     [[nodiscard]] static std::vector<T> getLeftHouseholder(const Matrix<T>& m, size_t k) {
-        size_t height = m.getHeight();
+        size_t height = m.get_height();
         if (k >= height - 1) return {};
 
         std::vector<T> x(height - k);
         for (size_t i = k; i < height; ++i) {
-            x[i - k] = m.getValue(k, i);
+            x[i - k] = m.get_value(k, i);
         }
 
         T xNorm = mfuncs::norm(x);
@@ -119,12 +119,12 @@ private:
     }
 
     [[nodiscard]] static std::vector<T> getRightHouseholder(const Matrix<T>& m, size_t k) {
-        size_t width = m.getWidth();
+        size_t width = m.get_width();
         if (k >= width - 1) return {};
 
         std::vector<T> x(width - k - 1);
         for (size_t i = k + 1; i < width; ++i) {
-            x[i - (k + 1)] = m.getValue(i, k);
+            x[i - (k + 1)] = m.get_value(i, k);
         }
 
         T xNorm = mfuncs::norm(x);
@@ -139,20 +139,20 @@ private:
     static void applyLeftHouseholder(Matrix<T>& m, const std::vector<T>& v, size_t k) {
         if (v.empty()) return;
 
-        size_t height = m.getHeight(), width = m.getWidth();
+        size_t height = m.get_height(), width = m.get_width();
         std::vector<T> w(width, T{});
 
         for (size_t x = k; x < width; ++x) { // Optymalizacja: omijamy już wyzerowane kolumny
             for (size_t y = k; y < height; ++y) {
-                w[x] += v[y - k] * m.getValue(x, y);
+                w[x] += v[y - k] * m.get_value(x, y);
             }
             w[x] *= static_cast<T>(2.0);
         }
 
         for (size_t y = k; y < height; ++y) {
             for (size_t x = k; x < width; ++x) { // Optymalizacja
-                T val = m.getValue(x, y) - v[y - k] * w[x];
-                m.setValue(x, y, val);
+                T val = m.get_value(x, y) - v[y - k] * w[x];
+                m.set_value(x, y, val);
             }
         }
     }
@@ -160,20 +160,20 @@ private:
     static void applyRightHouseholder(Matrix<T>& m, const std::vector<T>& vec, size_t k) {
         if (vec.empty()) return;
 
-        size_t height = m.getHeight(), width = m.getWidth();
+        size_t height = m.get_height(), width = m.get_width();
         std::vector<T> w(height, T{});
 
         for (size_t y = 0; y < height; ++y) {
             for (size_t x = k + 1; x < width; ++x) {
-                w[y] += m.getValue(x, y) * vec[x - (k + 1)];
+                w[y] += m.get_value(x, y) * vec[x - (k + 1)];
             }
             w[y] *= static_cast<T>(2.0);
         }
 
         for (size_t y = 0; y < height; ++y) {
             for (size_t x = k + 1; x < width; ++x) {
-                T val = m.getValue(x, y) - w[y] * vec[x - (k + 1)];
-                m.setValue(x, y, val);
+                T val = m.get_value(x, y) - w[y] * vec[x - (k + 1)];
+                m.set_value(x, y, val);
             }
         }
     }
@@ -188,14 +188,14 @@ private:
             for (size_t x = 0; x < n; ++x) {
                 T dot = T{};
                 for (size_t y = k; y < n; ++y) {
-                    dot += vec[y - k] * U.getValue(x, y);
+                    dot += vec[y - k] * U.get_value(x, y);
                 }
 
                 dot *= static_cast<T>(2.0);
 
                 for (size_t y = k; y < n; ++y) {
-                    T val = U.getValue(x, y) - vec[y - k] * dot;
-                    U.setValue(x, y, val);
+                    T val = U.get_value(x, y) - vec[y - k] * dot;
+                    U.set_value(x, y, val);
                 }
             }
         }
@@ -212,14 +212,14 @@ private:
             for (size_t y = 0; y < n; ++y) {
                 T dot = T{};
                 for (size_t x = static_cast<size_t>(k) + 1; x < n; ++x) {
-                    dot += VT.getValue(x, y) * v[x - (k + 1)];
+                    dot += VT.get_value(x, y) * v[x - (k + 1)];
                 }
 
                 dot *= static_cast<T>(2.0);
 
                 for (size_t x = static_cast<size_t>(k) + 1; x < n; ++x) {
-                    T val = VT.getValue(x, y) - dot * v[x - (k + 1)];
-                    VT.setValue(x, y, val);
+                    T val = VT.get_value(x, y) - dot * v[x - (k + 1)];
+                    VT.set_value(x, y, val);
                 }
             }
         }

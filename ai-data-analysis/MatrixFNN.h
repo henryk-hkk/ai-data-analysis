@@ -46,17 +46,17 @@ public:
     std::vector<FNNWeightedLayerMatrixForm<T, L>> layers; // hidden + output
 
     // CUDA helpers
-    void toDevice() const {
+    void to_device() const {
         for (const auto& layer : layers) {
-            layer.weights.toDevice();
-            layer.biases.toDevice();
+            layer.weights.to_device();
+            layer.biases.to_device();
         }
     }
 
     void toHost() const {
         for (const auto& layer : layers) {
-            layer.weights.toHost();
-            layer.biases.toHost();
+            layer.weights.to_host();
+            layer.biases.to_host();
         }
     }
 
@@ -130,7 +130,7 @@ public:
     }
 
     [[nodiscard]] Matrix<T, L> forward(const Matrix<T, L>& input) const {
-        if (input.getWidth() != inputLayer.biases.size()) {
+        if (input.get_width() != inputLayer.biases.size()) {
             throw std::invalid_argument("Input width does not match input layer neuron count.");
         }
 

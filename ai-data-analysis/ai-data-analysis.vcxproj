@@ -54,13 +54,13 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <PropertyGroup Label="CudaAutoDetect">
-	<CudaVersion>13.5</CudaVersion>
-	<UseCuda Condition="$(Configuration.Contains('NonCUDA'))">false</UseCuda>
-	<UseCuda Condition="'$(UseCuda)' == '' and '$(Platform)' == 'x64' and Exists('$(VCTargetsPath)\BuildCustomizations\CUDA $(CudaVersion).props') and Exists('$(VCTargetsPath)\BuildCustomizations\CUDA $(CudaVersion).targets')">true</UseCuda>
-	<UseCuda Condition="'$(UseCuda)' == ''">false</UseCuda>
+    <CudaVersion>13.5</CudaVersion>
+    <UseCuda Condition="$(Configuration.Contains('NonCUDA'))">false</UseCuda>
+    <UseCuda Condition="'$(UseCuda)' == '' and '$(Platform)' == 'x64' and Exists('$(VCTargetsPath)\BuildCustomizations\CUDA $(CudaVersion).props') and Exists('$(VCTargetsPath)\BuildCustomizations\CUDA $(CudaVersion).targets')">true</UseCuda>
+    <UseCuda Condition="'$(UseCuda)' == ''">false</UseCuda>
   </PropertyGroup>
   <ImportGroup Label="ExtensionSettings">
-	<Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA $(CudaVersion).props" Condition="'$(UseCuda)' == 'true'" />
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA $(CudaVersion).props" Condition="'$(UseCuda)' == 'true'" />
   </ImportGroup>
   <ImportGroup Label="Shared">
   </ImportGroup>
@@ -146,13 +146,13 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(UseCuda)' == 'true'">
-	<CudaCompile>
-	  <AdditionalOptions>-std=c++20 %(AdditionalOptions)</AdditionalOptions>
-	</CudaCompile>
-	<Link>
-	  <AdditionalLibraryDirectories>$(CudaToolkitLibDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-	  <AdditionalDependencies>cudart_static.lib;%(AdditionalDependencies)</AdditionalDependencies>
-	</Link>
+    <CudaCompile>
+      <AdditionalOptions>-std=c++20 %(AdditionalOptions)</AdditionalOptions>
+    </CudaCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(CudaToolkitLibDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>cudart_static.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="AFunc.h" />
@@ -177,20 +177,23 @@
     <ClInclude Include="PCAnalyser.h" />
     <ClInclude Include="SVDAgent.h" />
     <ClInclude Include="Tensor.hpp" />
+    <ClInclude Include="Vector.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FNNLayersMatrixForms.h" />
+    <ClCompile Include="GpuOpsMixin.hpp" />
+    <ClCompile Include="GpuBuffer.hpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MatrixFNN.h" />
     <ClCompile Include="MatrixLayout.h" />
     <ClCompile Include="mfuncs.cpp" />
   </ItemGroup>
   <ItemGroup>
-	<CudaCompile Include="CudaBackend.cu" Condition="'$(UseCuda)' == 'true'" />
-	<None Include="CudaBackend.cu" Condition="'$(UseCuda)' != 'true'" />
-	<ClCompile Include="NullBackend.cpp">
-		<ExcludedFromBuild Condition="'$(UseCuda)' == 'true'">true</ExcludedFromBuild>
-	</ClCompile>
+    <CudaCompile Include="CudaBackend.cu" Condition="'$(UseCuda)' == 'true'" />
+    <None Include="CudaBackend.cu" Condition="'$(UseCuda)' != 'true'" />
+    <ClCompile Include="NullBackend.cpp">
+      <ExcludedFromBuild Condition="'$(UseCuda)' == 'true'">true</ExcludedFromBuild>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Datasets\mnist_test.csv">
@@ -202,6 +205,6 @@
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
-	<Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA $(CudaVersion).targets" Condition="'$(UseCuda)' == 'true'" />
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA $(CudaVersion).targets" Condition="'$(UseCuda)' == 'true'" />
   </ImportGroup>
 </Project>

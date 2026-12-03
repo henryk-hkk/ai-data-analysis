@@ -134,13 +134,13 @@ namespace mfuncs { //Mathematical functions
     template<typename T, MatrixLayout L>
         requires arithmetic<T>
     [[nodiscard]] Matrix<T, L> getSqrtValues(const Matrix<T, L>& m) {
-        std::vector<T> content = m.getContent();
+        std::vector<T> content = m.get_content();
 
         for (auto& val : content) {
             val = std::sqrt(std::abs(val));
         }
 
-        return Matrix<T, L>(m.getWidth(), m.getHeight(), std::move(content));
+        return Matrix<T, L>(m.get_width(), m.get_height(), std::move(content));
     }
 
     template<typename T, MatrixLayout L>

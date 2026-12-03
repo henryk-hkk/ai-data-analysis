@@ -40,7 +40,7 @@ public:
         }
 
         if (useGpu) {
-            fnn.toDevice();
+            fnn.to_device();
         }
 
         std::vector<size_t> indices(datasetSize);
@@ -66,8 +66,8 @@ public:
                 );
 
                 if (useGpu) {
-                    inputBatch.toDevice();
-                    targetBatch.toDevice();
+                    inputBatch.to_device();
+                    targetBatch.to_device();
                 }
 
                 std::vector<Matrix<T, L>> activations = forwardWithCache(fnn, inputBatch);
@@ -106,7 +106,7 @@ public:
         }
 
         if (useGpu) {
-            fnn.toDevice();
+            fnn.to_device();
         }
 
         std::vector<size_t> indices(datasetSize);
@@ -122,14 +122,14 @@ public:
             );
 
             if (useGpu) {
-                inputBatch.toDevice();
+                inputBatch.to_device();
             }
 
             Matrix<T, L> outputBatch = fnn.forward(inputBatch);
             for (size_t row = 0; row < currentBatchSize; ++row) {
                 std::vector<double> predicted(outWidth);
                 for (size_t col = 0; col < outWidth; ++col) {
-                    predicted[col] = static_cast<double>(outputBatch.getValue(col, row));
+                    predicted[col] = static_cast<double>(outputBatch.get_value(col, row));
                 }
 
                 const auto& expected = testDataset.desiredOutputVector[start + row];
@@ -158,7 +158,7 @@ protected:
         for (size_t row = 0; row < count; ++row) {
             const auto& sample = source[indices[start + row]];
             for (size_t col = 0; col < cols; ++col) {
-                batch.setValue(col, row, static_cast<T>(sample[col]));
+                batch.set_value(col, row, static_cast<T>(sample[col]));
             }
         }
         return batch;
@@ -205,7 +205,7 @@ protected:
         T learningRate
     ) {
         const size_t numLayers = fnn.layers.size();
-        const size_t batchSize = targetBatch.getHeight();
+        const size_t batchSize = targetBatch.get_height();
         const T invBatch = static_cast<T>(1.0) / static_cast<T>(batchSize);
 
         // softmax + cross-entropy -> (A - Y)
@@ -263,10 +263,10 @@ protected:
     ) {
         Matrix<T, L> diff = outputBatch - targetBatch;
         double sumSq = 0.0;
-        for (const T& val : diff.getContent()) {
+        for (const T& val : diff.get_content()) {
             const double d = static_cast<double>(val);
             sumSq += d * d;
         }
-        return sumSq / static_cast<double>(outputBatch.getHeight());
+        return sumSq / static_cast<double>(outputBatch.get_height());
     }
 };

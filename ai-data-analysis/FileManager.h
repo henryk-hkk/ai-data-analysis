@@ -152,7 +152,7 @@ public:
         
         mat *= (1 / 255.f);
 
-        dataset.inputVector = mat.getColsMatrix(1);
+        dataset.inputVector = mat.getCols2DVec(1);
 
         return dataset;
     }
